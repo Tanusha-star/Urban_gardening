@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FloraPulse • Smart Urban Irrigation OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-app: #f3f6f4;
+      --bg-sidebar: #0b1f17;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8faf9;
+      --border: #e4ebe7;
+      --text-main: #0f1f18;
+      --text-muted: #5c7066;
+      --emerald: #10b981;
+      --emerald-deep: #047857;
+      --emerald-soft: #ecfdf5;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --rose: #f43f5e;
+      --rose-soft: #fff1f2;
+      --sky: #0ea5e9;
+      --sky-soft: #f0f9ff;
+      --shadow: 0 4px 20px -2px rgba(11, 31, 23, 0.06), 0 1px 3px rgba(11, 31, 23, 0.04);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: linear-gradient(180deg, #0b1f17 0%, #07150f 100%);
+      color: #e2ece7;
+      padding: 26px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .logo-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: grid;
+      place-items: center;
+      color: white;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+    }
+
+    .logo-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .logo-sub {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+      text-transform: uppercase;
+    }
+
+    .nav-menu {
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #9cb3a8;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .nav-item.active {
+      background: rgba(16, 185, 129, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .nav-item:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+    }
+
+    .sdg-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .sdg-badges {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .sdg-tag {
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .sdg-2 { background: #dda63a; color: #fff; }
+    .sdg-6 { background: #26bde2; color: #fff; }
+
+    .sdg-card p {
+      font-size: 0.75rem;
+      color: #9cb3a8;
+      line-height: 1.4;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      padding: 26px 32px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--emerald-deep);
+      box-shadow: var(--shadow);
+    }
+
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+      animation: pulseAnim 1.8s infinite;
+    }
+
+    @keyframes pulseAnim {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.6; }
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      box-shadow: var(--shadow);
+      transition: all 0.2s;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-rain.active {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+
+    /* Bento Grid */
+    .bento-top {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr 1.1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-featured {
+      background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+      color: #ffffff;
+      border: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-featured::after {
+      content: "";
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      top: -40px;
+      right: -30px;
+    }
+
+    .card-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-featured .card-label { color: #a7f3d0; }
+
+    /* Moisture Radial Ring */
+    .moisture-flex {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 14px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      flex-shrink: 0;
+    }
+
+    .ring-wrap svg {
+      transform: rotate(-90deg);
+      width: 84px;
+      height: 84px;
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: #e6eeea;
+      stroke-width: 8;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--emerald);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 226;
+      stroke-dashoffset: 113;
+      transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
+    }
+
+    .ring-text {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .pill {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .pill.optimal { background: var(--emerald-soft); color: var(--emerald-deep); }
+    .pill.dry { background: var(--rose-soft); color: var(--rose); }
+    .pill.wet { background: var(--sky-soft); color: var(--sky); }
+
+    .big-num {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-top: 12px;
+    }
+
+    .sub-detail {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .card-featured .sub-detail { color: #d1fae5; }
+
+    .climate-pair {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 14px;
+    }
+
+    .climate-pair div span:first-child {
+      font-size: 1.65rem;
+      font-weight: 800;
+      display: block;
+    }
+
+    .climate-pair div span:last-child {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .v-line { width: 1px; height: 36px; background: var(--border); }
+
+    /* Middle Analytics Row */
+    .bento-mid {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-header h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .card-header p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .chart-area {
+      height: 270px;
+      width: 100%;
+    }
+
+    /* Scalability Simulator */
+    .scaler-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .scaler-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .area-chip {
+      background: var(--emerald);
+      color: white;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin-top: 12px;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .stat-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .stat-row strong { color: var(--text-main); }
+
+    .stat-row.highlight {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-row.highlight strong { color: var(--emerald-deep); font-size: 1.05rem; }
+
+    /* Bottom Row: Zone Map + Logs */
+    .bento-bot {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 20px;
+    }
+
+    .zone-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .zone-tile {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .zone-tile.active-node {
+      background: var(--emerald-soft);
+      border-color: #6ee7b7;
+    }
+
+    .zone-name {
+      font-size: 0.76rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .zone-val {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin: 6px 0 2px;
+    }
+
+    .zone-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .log-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+    }
+
+    .log-ts {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--emerald-deep);
+      background: var(--emerald-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .offline-toast {
+      background: var(--rose-soft);
+      border: 1px solid #fecdd3;
+      color: var(--rose);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1100px) {
+      .sidebar { display: none; }
+      .bento-top { grid-template-columns: repeat(2, 1fr); }
+      .bento-mid, .bento-bot { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div>
+      <div class="logo-box">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </div>
+        <div>
+          <div class="logo-title">FloraPulse</div>
+          <div class="logo-sub">Smart Urban Irrigation</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <div class="nav-item active">📊 Live Telemetry</div>
+        <div class="nav-item">💧 Water Analytics</div>
+        <div class="nav-item">🌱 Hydro-Zone Grid</div>
+        <div class="nav-item">⚙️ ESP32 Hardware</div>
+      </nav>
+    </div>
+
+    <div class="sdg-card">
+      <div class="sdg-badges">
+        <span class="sdg-tag sdg-2">SDG 2</span>
+        <span class="sdg-tag sdg-6">SDG 6</span>
+      </div>
+      <p>Aligned with sustainable urban food production and precision freshwater conservation.</p>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <header class="header">
+      <div>
+        <h1>Urban Garden Irrigation Console</h1>
+        <p>Capacitive Soil Moisture Sensing &amp; Automated Drip Actuation • Hydro-Zone #1</p>
+      </div>
+      <div class="header-actions">
+        <span class="live-badge"><span class="pulse"></span>ESP32 Node Active</span>
+        <button id="rainBtn" class="btn btn-rain" onclick="toggleRain()">☁️ Rain Forecast: OFF</button>
+        <button class="btn" onclick="resetDemo()">↻ Reset Demo</button>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="offline-toast hidden">
+      ⚠️ Backend API disconnected. Make sure <code>uvicorn app:app --reload --port 8000</code> is running.
+    </div>
+
+    <!-- Top Bento Row -->
+    <section class="bento-top">
+      <!-- Moisture Radial Card -->
+      <div class="card">
+        <div class="card-label">
+          <span>Soil Moisture (Zone 1)</span>
+          <span id="soilBadge" class="pill optimal">OPTIMAL</span>
+        </div>
+        <div class="moisture-flex">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 84 84">
+              <circle class="ring-bg" cx="42" cy="42" r="36"></circle>
+              <circle id="ringCircle" class="ring-progress" cx="42" cy="42" r="36"></circle>
+            </svg>
+            <div class="ring-text" id="moistureVal">--%</div>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:0.9rem;">Auto-Threshold: &lt;35%</div>
+            <div class="sub-detail">Capacitive v1.2 probe in 2.0 m² zone</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pump Card -->
+      <div class="card">
+        <div class="card-label">
+          <span>Drip Pump &amp; Relay</span>
+          <span style="font-size:0.7rem; color:#059669;">15 mL/sec</span>
+        </div>
+        <div class="big-num" id="pumpStatus">OFF</div>
+        <div class="sub-detail" id="lastUpdated">Last sync: --</div>
+      </div>
+
+      <!-- Microclimate Card -->
+      <div class="card">
+        <div class="card-label">
+          <span>Microclimate</span>
+          <span>DHT11</span>
+        </div>
+        <div class="climate-pair">
+          <div>
+            <span id="tempVal">--°C</span>
+            <span>Temperature</span>
+          </div>
+          <div class="v-line"></div>
+          <div>
+            <span id="humidityVal">--%</span>
+            <span>Humidity</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Featured Savings Card -->
+      <div class="card card-featured">
+        <div class="card-label">
+          <span>Stage Demo Dispensed</span>
+          <span>SINGLE POT</span>
+        </div>
+        <div class="big-num" id="liveWaterMl">0.0 mL</div>
+        <div class="sub-detail">Vs. 500 mL standard manual mug (<strong id="heroSavingsPct">65.7%</strong> weekly saved)</div>
+      </div>
+    </section>
+
+    <!-- Middle Analytics Row -->
+    <section class="bento-mid">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>7-Day Water Consumption: Manual vs. Smart Irrigation</h2>
+            <p>Comparing fixed daily schedule (10 L/zone/day) against threshold-driven automation</p>
+          </div>
+          <span id="savingsBadge" class="pill optimal" style="font-size:0.78rem; padding:5px 12px;">65.7% Saved</span>
+        </div>
+        <div class="chart-area">
+          <canvas id="waterChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Urban Garden Area Scaler</h2>
+            <p>1 Sensor Node = 1 Hydro-Zone (2.0 m²)</p>
+          </div>
+        </div>
+
+        <div class="scaler-box">
+          <div class="scaler-top">
+            <span>Target Garden Area</span>
+            <span id="areaLabel" class="area-chip">10 m²</span>
+          </div>
+          <input id="areaSlider" type="range" min="2" max="50" step="2" value="10" oninput="updateArea(this.value)" />
+        </div>
+
+        <div class="stat-rows">
+          <div class="stat-row">
+            <span>Recommended Sensor Nodes</span>
+            <strong id="sensorCount">5 nodes</strong>
+          </div>
+          <div class="stat-row">
+            <span>Saved per m² / Week</span>
+            <strong id="savedPerSqm">23.0 L/m²</strong>
+          </div>
+          <div class="stat-row">
+            <span>Garden Weekly Savings</span>
+            <strong id="gardenWeekly">230.0 L</strong>
+          </div>
+          <div class="stat-row highlight">
+            <span>Projected Monthly Savings</span>
+            <strong id="gardenMonthly">920.0 L / mo</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Row: Hydro-Zones + Logs -->
+    <section class="bento-bot">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>10 m² Rooftop Hydro-Zone Status</h2>
+            <p>Zone 1 live hardware + Zones 2–5 projected digital twin</p>
+          </div>
+        </div>
+        <div class="zone-grid">
+          <div class="zone-tile active-node">
+            <div class="zone-name"><span>Zone 1 (Live)</span><span>●</span></div>
+            <div class="zone-val" id="z1Val">--%</div>
+            <div class="zone-sub">2.0 m² • ESP32 Node</div>
+          </div>
+          <div class="zone-tile">
+            <div class="zone-name"><span>Zone 2</span><span>OK</span></div>
+            <div class="zone-val">54%</div>
+            <div class="zone-sub">2.0 m² • Leafy Greens</div>
+          </div>
+          <div class="zone-tile">
+            <div class="zone-name"><span>Zone 3</span><span>OK</span></div>
+            <div class="zone-val">49%</div>
+            <div class="zone-sub">2.0 m² • Herbs Bed</div>
+          </div>
+          <div class="zone-tile">
+            <div class="zone-name"><span>Zone 4</span><span>OK</span></div>
+            <div class="zone-val">61%</div>
+            <div class="zone-sub">2.0 m² • Tomatoes</div>
+          </div>
+          <div class="zone-tile">
+            <div class="zone-name"><span>Zone 5</span><span>OK</span></div>
+            <div class="zone-val">44%</div>
+            <div class="zone-sub">2.0 m² • Peppers</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Automated Decision &amp; Actuation Log</h2>
+            <p>Real-time threshold triggers &amp; rain-forecast overrides</p>
+          </div>
+        </div>
+        <div id="logContainer" class="log-feed">
+          <div class="log-entry">Connecting to backend stream...</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    let currentArea = 10;
+    let rainState = false;
+    let waterChart = null;
+
+    function updateArea(val) {
+      currentArea = val;
+      document.getElementById("areaLabel").innerText = `${val} m²`;
+      fetchDashboard();
+    }
+
+    async function toggleRain() {
+      try {
+        await fetch(`${API_BASE}/api/rain-toggle`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rain_forecast: !rainState }),
+        });
+        fetchDashboard();
+      } catch (e) { console.error(e); }
+    }
+
+    async function resetDemo() {
+      try {
+        await fetch(`${API_BASE}/api/reset-demo`, { method: "POST" });
+        fetchDashboard();
+      } catch (e) { console.error(e); }
+    }
+
+    function renderChart(history) {
+      const labels = history.map((d) => d.day);
+      const manualData = history.map((d) => d.manual_water_l);
+      const smartData = history.map((d) => d.smart_water_l);
+
+      if (waterChart) {
+        waterChart.data.labels = labels;
+        waterChart.data.datasets[0].data = manualData;
+        waterChart.data.datasets[1].data = smartData;
+        waterChart.update("none");
+        return;
+      }
+
+      const ctx = document.getElementById("waterChart").getContext("2d");
+      waterChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Manual Fixed Watering (L)",
+              data: manualData,
+              borderColor: "#94a3b8",
+              backgroundColor: "rgba(148, 163, 184, 0.14)",
+              borderWidth: 2.5,
+              borderDash: [5, 5],
+              fill: true,
+              tension: 0.35,
+              pointRadius: 4,
+            },
+            {
+              label: "Smart Automated Irrigation (L)",
+              data: smartData,
+              borderColor: "#10b981",
+              backgroundColor: "rgba(16, 185, 129, 0.22)",
+              borderWidth: 3,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 5,
+              pointBackgroundColor: "#047857",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: "#334155", font: { family: "Plus Jakarta Sans", size: 12, weight: "600" } },
+            },
+          },
+          scales: {
+            x: { ticks: { color: "#64748b" }, grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              ticks: { color: "#64748b" },
+              grid: { color: "#edf2ef" },
+              title: { display: true, text: "Liters / Zone", color: "#64748b" },
+            },
+          },
+        },
+      });
+    }
+
+    async function fetchDashboard() {
+      try {
+        const res = await fetch(`${API_BASE}/api/dashboard?garden_area_sqm=${currentArea}`);
+        if (!res.ok) throw new Error("API error");
+
+        const data = await res.json();
+        document.getElementById("statusBanner").classList.add("hidden");
+
+        const { live, water_savings, logs, seven_day_history } = data;
+        const m = Math.min(100, Math.max(0, live.moisture));
+
+        document.getElementById("moistureVal").innerText = `${live.moisture}%`;
+        document.getElementById("z1Val").innerText = `${live.moisture}%`;
+        document.getElementById("tempVal").innerText = `${live.temp}°C`;
+        document.getElementById("humidityVal").innerText = `${live.humidity}%`;
+        document.getElementById("lastUpdated").innerText = `Last sync: ${live.timestamp}`;
+        document.getElementById("liveWaterMl").innerText = `${water_savings.live_demo_water_dispensed_ml} mL`;
+
+        // Update Radial SVG Ring (circumference = 2 * pi * 36 = 226)
+        const ring = document.getElementById("ringCircle");
+        ring.style.strokeDashoffset = 226 - (226 * m) / 100;
+
+        const badge = document.getElementById("soilBadge");
+        badge.innerText = live.soil_condition;
+        if (live.soil_condition === "DRY") {
+          badge.className = "pill dry";
+          ring.style.stroke = "#f43f5e";
+        } else if (live.soil_condition === "WET") {
+          badge.className = "pill wet";
+          ring.style.stroke = "#0ea5e9";
+        } else {
+          badge.className = "pill optimal";
+          ring.style.stroke = "#10b981";
+        }
+
+        const pumpEl = document.getElementById("pumpStatus");
+        pumpEl.innerText = live.pump_status;
+        pumpEl.style.color = live.pump_status === "ON" ? "#059669" : "#0f172a";
+
+        rainState = live.rain_forecast;
+        const rainBtn = document.getElementById("rainBtn");
+        rainBtn.innerText = rainState ? "🌧️ Rain Forecast: ON (Paused)" : "☁️ Rain Forecast: OFF";
+        rainBtn.classList.toggle("active", rainState);
+
+        document.getElementById("heroSavingsPct").innerText = `${water_savings.savings_percentage}%`;
+        document.getElementById("savingsBadge").innerText = `${water_savings.savings_percentage}% Saved`;
+        document.getElementById("sensorCount").innerText = `${water_savings.recommended_sensor_nodes} nodes`;
+        document.getElementById("savedPerSqm").innerText = `${water_savings.saved_per_sqm_weekly_l} L/m²`;
+        document.getElementById("gardenWeekly").innerText = `${water_savings.garden_weekly_saved_l} L`;
+        document.getElementById("gardenMonthly").innerText = `${water_savings.garden_monthly_saved_l} L / mo`;
+
+        const logContainer = document.getElementById("logContainer");
+        logContainer.innerHTML = logs
+          .map(
+            (item) => `
+            <div class="log-entry">
+              <span class="log-ts">${item.time}</span>
+              <span>${item.message}</span>
+            </div>`
+          )
+          .join("");
+
+        renderChart(seven_day_history);
+      } catch (err) {
+        document.getElementById("statusBanner").classList.remove("hidden");
+      }
+    }
+
+    fetchDashboard();
+    setInterval(fetchDashboard, 2000);
+  </script>
+</body>
+</html>
